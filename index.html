@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spidey-Sense Digital Hub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --spidey-red: #e62429;
+            --spidey-blue: #005a9c;
+            --spidey-dark: #121212;
+            --accent: #ffffff;
+        }
+
+        body {
+            background-color: var(--spidey-dark);
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            perspective: 1000px;
+        }
+
+        /* Web Background */
+        #web-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        /* Spidey Hub Container */
+        .hub-container {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            background: radial-gradient(circle, #2a2a2a 0%, #1a1a1a 100%);
+            border: 4px solid var(--spidey-red);
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(230, 36, 41, 0.4), inset 0 0 50px rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.5s ease;
+            transform-style: preserve-3d;
+        }
+
+        /* Spider Logo */
+        .spider-logo {
+            position: absolute;
+            top: 40px;
+            width: 60px;
+            opacity: 0.8;
+            filter: drop-shadow(0 0 5px var(--spidey-red));
+        }
+
+        /* Clock Display */
+        .time-text {
+            font-family: 'Bebas+Neue', sans-serif;
+            font-size: 6rem;
+            line-height: 1;
+            color: var(--accent);
+            text-shadow: 0 0 15px rgba(255,255,255,0.5);
+            letter-spacing: 4px;
+        }
+
+        .seconds-bar-container {
+            width: 200px;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            margin-top: 10px;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .seconds-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--spidey-red);
+            box-shadow: 0 0 10px var(--spidey-red);
+        }
+
+        /* HUD Circles */
+        .hud-circle {
+            position: absolute;
+            border: 1px solid rgba(255,255,255,0.05);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .circle-1 { width: 380px; height: 380px; border-top: 2px solid var(--spidey-red); animation: rotate 10s linear infinite; }
+        .circle-2 { width: 410px; height: 410px; border-bottom: 2px solid var(--spidey-blue); animation: rotate 15s linear infinite reverse; }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Spidey Sense Pulse */
+        @keyframes spidey-sense {
+            0% { box-shadow: 0 0 0px var(--spidey-red); }
+            50% { box-shadow: 0 0 100px var(--spidey-red); }
+            100% { box-shadow: 0 0 0px var(--spidey-red); }
+        }
+
+        .pulse-active {
+            animation: spidey-sense 0.5s ease-in-out 3;
+        }
+
+        /* Theme Buttons */
+        .controls {
+            position: absolute;
+            bottom: -80px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .dot-btn {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+            transition: transform 0.2s;
+        }
+
+        .dot-btn:hover { transform: scale(1.3); }
+
+        .scanline {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.1) 51%);
+            background-size: 100% 4px;
+            pointer-events: none;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="web-canvas"></canvas>
+
+    <div class="flex flex-col items-center">
+        <div id="hub" class="hub-container">
+            <div class="hud-circle circle-1"></div>
+            <div class="hud-circle circle-2"></div>
+            <div class="scanline"></div>
+
+            <!-- Spider Icon (SVG) -->
+            <svg class="spider-logo" viewBox="0 0 100 100" fill="currentColor" id="spider-svg">
+                <path d="M50 20 C45 20 40 25 40 30 C40 35 45 40 50 40 C55 40 60 35 60 30 C60 25 55 20 50 20 M50 45 C40 45 30 55 30 70 C30 85 40 95 50 95 C60 95 70 85 70 70 C70 55 60 45 50 45 M35 35 L15 15 M30 50 L5 45 M30 65 L5 75 M40 85 L20 100 M65 35 L85 15 M70 50 L95 45 M70 65 L95 75 M60 85 L80 100" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round"/>
+            </svg>
+
+            <div id="status-text" class="text-[10px] tracking-[0.3em] uppercase opacity-50 mb-2">System Online</div>
+            <div id="clock" class="time-text">00:00</div>
+            <div id="date-text" class="text-sm tracking-widest opacity-70 mt-[-5px]">OCT 14, 2024</div>
+
+            <div class="seconds-bar-container">
+                <div id="sec-bar" class="seconds-bar-fill"></div>
+            </div>
+
+            <div class="controls">
+                <div class="dot-btn bg-red-600" onclick="changeTheme('classic')"></div>
+                <div class="dot-btn bg-gray-800" onclick="changeTheme('miles')"></div>
+                <div class="dot-btn bg-yellow-600" onclick="changeTheme('iron')"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Web Canvas Effect
+        const canvas = document.getElementById('web-canvas');
+        const ctx = canvas.getContext('2d');
+        let mouse = { x: null, y: null };
+
+        function initCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.x;
+            mouse.y = e.y;
+            drawWeb();
+        });
+
+        function drawWeb() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 0.5;
+
+            // Simple spider web from center to corners and mouse
+            const centerX = window.innerWidth / 2;
+            const centerY = window.innerHeight / 2;
+
+            if (mouse.x) {
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(mouse.x, mouse.y);
+                ctx.stroke();
+            }
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            const s = now.getSeconds();
+            
+            document.getElementById('clock').textContent = `${h}:${m}`;
+            
+            const options = { month: 'short', day: 'numeric', year: 'numeric' };
+            document.getElementById('date-text').textContent = now.toLocaleDateString('en-US', options).toUpperCase();
+            
+            // Update Progress Bar
+            const percent = (s / 60) * 100;
+            document.getElementById('sec-bar').style.width = percent + "%";
+
+            // Spidey-Sense Pulse on every minute
+            if (s === 0) {
+                const hub = document.getElementById('hub');
+                hub.classList.add('pulse-active');
+                document.getElementById('status-text').textContent = "SPIDEY-SENSE ACTIVE";
+                document.getElementById('status-text').classList.add('text-red-500');
+                
+                setTimeout(() => {
+                    hub.classList.remove('pulse-active');
+                    document.getElementById('status-text').textContent = "System Online";
+                    document.getElementById('status-text').classList.remove('text-red-500');
+                }, 2000);
+            }
+        }
+
+        function changeTheme(suit) {
+            const hub = document.getElementById('hub');
+            const spider = document.getElementById('spider-svg');
+            
+            if (suit === 'classic') {
+                hub.style.borderColor = '#e62429';
+                hub.style.boxShadow = '0 0 30px rgba(230, 36, 41, 0.4)';
+                spider.style.color = '#e62429';
+                document.documentElement.style.setProperty('--spidey-red', '#e62429');
+            } else if (suit === 'miles') {
+                hub.style.borderColor = '#ff0000';
+                hub.style.boxShadow = '0 0 30px rgba(255, 0, 0, 0.4)';
+                spider.style.color = '#ff0000';
+                document.documentElement.style.setProperty('--spidey-red', '#ff0000');
+                hub.style.background = 'radial-gradient(circle, #1a1a1a 0%, #000 100%)';
+            } else if (suit === 'iron') {
+                hub.style.borderColor = '#ffd700';
+                hub.style.boxShadow = '0 0 30px rgba(255, 215, 0, 0.4)';
+                spider.style.color = '#ffd700';
+                document.documentElement.style.setProperty('--spidey-red', '#ffd700');
+            }
+        }
+
+        // Mouse Parallax for Hub
+        document.addEventListener('mousemove', (e) => {
+            const x = (window.innerWidth / 2 - e.pageX) / 25;
+            const y = (window.innerHeight / 2 - e.pageY) / 25;
+            document.getElementById('hub').style.transform = `rotateY(${x}deg) rotateX(${-y}deg)`;
+        });
+
+        initCanvas();
+        setInterval(updateClock, 1000);
+        updateClock();
+        window.onresize = initCanvas;
+    </script>
+</body>
+</html>
+
